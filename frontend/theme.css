@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Asul:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap');
+:root {
+  --paper: oklch(95% .025 87); --surface: oklch(98% .018 93); --ink: oklch(29% .041 57);
+  --muted: oklch(44% .067 67); --line: oklch(77% .06 79); --accent: oklch(44% .125 43);
+  --body-font: "Source Sans 3", sans-serif; --heading-font: "Asul", serif;
+  --clay: oklch(90% .057 68); --olive: oklch(86% .062 128);
+}
+.masthead { border-top: .45rem solid var(--accent) }
+.login-brand { border-block-width: 4px 1px }
+.page-title { border-bottom: 1px solid var(--line); padding-bottom: .7rem; margin-bottom: 1.4rem }
+.page-title h2 { margin-bottom: .15em }
+.page-title p { color: var(--muted); margin-bottom: 0 }
+.bench { display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(16rem, 1fr); gap: clamp(1rem, 3vw, 2.4rem); align-items: start }
+.bench:not(:has(.form-rail)) { grid-template-columns: 1fr }
+.specimens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .9rem }
+.sample, .seal-slip { background: var(--surface); border: 1px solid var(--line); border-top: .28rem solid var(--accent); padding: .85rem }
+.sample-meta, .sample footer, .slip-top, .spec { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap }
+.sample h3 { margin-top: .6em }
+.sample footer { margin-top: .65rem; color: var(--muted) }
+.measures, .fit-terms { display: flex; gap: .9rem; justify-content: space-between; margin: .6rem 0 }
+.measures dt, .fit-terms dt, .seal-slip dt { color: var(--muted); font-size: .84rem }
+.measures dd, .fit-terms dd, .seal-slip dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums }
+.measures small { font-weight: 400 }
+.left-jaw, .usable { background: var(--olive) }
+.right-jaw, .blocked { background: var(--clay) }
+.form-rail { display: grid; gap: .68rem; padding: 1rem; border: 1px dashed var(--accent); background: var(--surface) }
+.measure-form { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr }
+.foam { background: var(--clay); border: 1px solid var(--line); margin-bottom: 1rem; padding: .85rem }
+.chest-label { display: flex; justify-content: space-between; gap: .75rem; padding-bottom: .25rem; align-items: baseline }
+.trays { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(10rem,100%),1fr)); gap: .6rem }
+.slot { min-width: 0; border: 1px solid var(--line); border-left: .3rem solid var(--accent); padding: .65rem; background: var(--surface) }
+.slot .measures { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .5rem }
+.slot.filled { background: repeating-linear-gradient(135deg, var(--surface) 0 7px, var(--paper) 7px 14px) }
+.footplate { font-size: .8rem; margin-bottom: .35rem }
+.search-line, .stage-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0 }
+.search-line > label, .stage-form > label { flex: 1 1 12rem }
+.search-line [data-status], .stage-form [data-status] { flex-basis: 100% }
+.work-mat { padding: 1rem; background: var(--surface); border-left: .35rem solid var(--accent) }
+.fit-terms { justify-content: flex-start; gap: 1.25rem; flex-wrap: wrap }
+.seal-bundle { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap: 1rem }
+.seal-slip { border-top-style: dashed }
+.slip-top { justify-content: space-between }
+.seal-slip h3 { margin-top: .6rem }
+.seal-slip dt { border-top: 1px solid var(--line) }
+.seal-slip dd { margin-bottom: .4rem }
+@media (max-width: 767px) {
+  .bench { grid-template-columns: 1fr }
+  .slot .measures { display: flex; flex-wrap: wrap }
+}
