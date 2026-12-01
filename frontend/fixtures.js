@@ -5,6 +5,10 @@ export const dimensions = Object.freeze([
 ]);
 export const jawLabels = Object.freeze({L: '左弓', R: '右弓'});
 export const sealLabels = Object.freeze({staged: '待封箱', sealed: '已封箱', released: '已拆箱'});
+export const projectionStatusLabels = Object.freeze({
+  pending: '排队/训练中', active: '在用', rejected: '复核驳回',
+  superseded: '已被取代', failed: '训练失败'
+});
 
 export function measures(row) {
   return '<dl class="measures">' + dimensions.map(([key, title]) =>

@@ -8,9 +8,9 @@
 
 | 角色 | 主要页面 | 权限和动作 |
 |---|---|---|
-| 查阅 | 目录、切面、封签 | 查尺寸、当前箱位及接箱单 |
-| 操作员 | 目录、形态比对 | 登记复制件、触发模型、占槽 |
-| 负责人 | 切面、封签交接 | 所有操作员权限，登记托槽、封箱及拆箱 |
+| 查阅 | 目录、切面、投影版本、封签 | 查尺寸、当前箱位、版本线及接箱单 |
+| 操作员 | 目录、形态比对、投影版本 | 登记复制件、提交重训、触发比对、占槽 |
+| 负责人 | 切面、投影版本、封签交接 | 所有操作员权限，登记托槽、封箱及拆箱 |
 
 ## 09:00 讲座前后
 
@@ -52,8 +52,18 @@ docker compose exec -T backend python -m scripts.seed_demo
 
 训练取当前方向、按编号排序的测绘记录，以四个几何尺寸和净重标准化，完整 SVD 拟合 2 个主成分。托槽目标向量用切面净空减缓冲和 80% 承重表示。在同一空间取欧氏距离，重建残差为标准化五维的 RMSE。少于四件同向训练件或矩阵秩小于 2 即中止。尺寸、承重、方向及槽位占用由后端重新校验。演示数据和排序逐次可复现，适用范围是合成教具摆位。
 
-- `backend/migrations/` 保存三个业务表和外键，`backend/castfit/` 保存量测、PCA、目录和封签逻辑。
-- `frontend/cast-api.js` 封装 API，`frontend/pages/` 按测绘、切面、比对和交接组织。
-- 角色和任务枚举见 `backend/infra/roles.py`、`frontend/session.js`。方向和封签状态见 `backend/castfit/geometry.py`、`backend/migrations/`、`backend/castfit/seals.py`、`frontend/fixtures.js`。
+### 投影版本线
+
+补登记教具会改变同向训练矩阵，同一件复制件的托槽排序可能因此变化。为此左右牙弓各维护一条独立的投影版本线，规则如下：
+
+1. **排队即锁件**：提交重训时，训练件和另选的复核件连同当时的五维测量一起快照到 `projection_training_sets`，之后补登记或修改教具不影响已排队任务。首版训练成功即启用，无需复核件。
+2. **换版逐件复核**：换版必须另选至少一件与训练件不重复的复核件。用同一批复核件分别走在用版和候选版，两版残差统一按**在用版的标准化尺度**计算；逐件残差不升（容差 1e-9）才切换，并把旧版标为 `superseded`；任一件上升则候选版标为 `rejected`，保留旧版。
+3. **同向并发不顶替**：同一牙弓可同时排队多个重训。任务完成时若在用版已不是其排队时的版本（后交的先启用），早交的任务判为 `superseded`，即使先算完也不会顶替当前在用版。
+4. **比对绑定版本**：托槽比对在排队瞬间锁定该牙弓的在用版，距离与排序都按该版投影计算，结果页面注明所用版本；换版后仍引用旧版的排队任务会被拒绝，需要重新排队。
+
+- `backend/migrations/` 保存业务表和外键（含 `jaw_states`、`projection_versions`、`projection_training_sets`），`backend/castfit/` 保存量测、PCA 工件、版本线、目录和封签逻辑；版本工件以 JSON 落库，不使用 pickle。
+- `frontend/cast-api.js` 封装 API，`frontend/pages/` 按测绘、切面、比对、投影版本和交接组织。
+- 角色和任务枚举见 `backend/infra/roles.py`、`frontend/session.js`。方向、封签和投影状态见 `backend/castfit/geometry.py`、`backend/migrations/`、`backend/castfit/seals.py`、`backend/castfit/projections.py`、`frontend/fixtures.js`。
+- 后端测试在 `backend/tests/`，用 `python -I -m pytest tests/` 运行；计算部分使用真实 NumPy/scikit-learn，版本编排用内存假库覆盖首版启用、复核换版、并发取代与快照隔离。
 
 MIT，见 LICENSE。

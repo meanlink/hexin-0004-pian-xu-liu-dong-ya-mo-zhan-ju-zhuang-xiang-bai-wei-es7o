@@ -46,5 +46,13 @@ def register_slot(body: SlotInput, user=Depends(access("admin"))):
 @router.post("/casts/{code}/slot-fit", status_code=202)
 def queue_fit(code: str, user=Depends(access("operator", "admin"))):
     with tx() as db:
-        require(db, "teaching_casts", code)
-    return {"job_id": enqueue("slot-fit", {"cast": code})}
+        cast = require(db, "teaching_casts", code)
+        state = db.one("SELECT * FROM jaw_states WHERE jaw=%s", (cast["jaw"],))
+        active_version = state["active_version"] if state else None
+        if not active_version:
+            raise HTTPException(409, "该牙弓还没有启用的投影版，请先提交一次重训")
+        version = require(db, "projection_versions", active_version)
+        if version["status"] != "active":
+            raise HTTPException(409, "在用投影版状态异常，请联系负责人核对版本线")
+    return {"job_id": enqueue("slot-fit",
+                              {"cast": code, "projection_version": active_version})}

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 
 import domain
+from castfit.projections import mark_failed
 from infra.queue import PENDING, PROCESSING, redis, state
 from infra.roles import JobState
 
@@ -29,9 +30,13 @@ def run():
             result = handlers[job["kind"]](job["payload"])
             state(job["id"], JobState.DONE, result=jsonable_encoder(result))
         except HTTPException as error:
+            if job["kind"] == "projection-retrain":
+                mark_failed(job["payload"], str(error.detail))
             state(job["id"], JobState.FAILED, error=str(error.detail))
         except Exception:
             logger.exception("Calculation failed for %s", job["id"])
+            if job["kind"] == "projection-retrain":
+                mark_failed(job["payload"], "模型计算失败，请核对输入后重试")
             state(job["id"], JobState.FAILED, error="模型计算失败，请核对输入后重试")
         redis.lrem(PROCESSING, 1, item)
 

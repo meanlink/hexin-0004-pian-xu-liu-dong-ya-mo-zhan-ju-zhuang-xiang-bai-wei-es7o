@@ -1,3 +1,6 @@
+import json
+
+from castfit import models
 from castfit.stores import CAST_COLUMNS, SEAL_COLUMNS, SLOT_COLUMNS, find, insert
 
 
@@ -5,6 +8,35 @@ def put(db, table, columns, values):
     row = dict(zip(columns, values, strict=True))
     if not find(db, table, row["code"]):
         insert(db, table, columns, row)
+
+
+def _put_seed_projection(db, jaw):
+    """为演示数据补齐首版投影：训成即启用，无需复核件。"""
+    if db.one("SELECT code FROM projection_versions WHERE jaw=%s AND status='active'", (jaw,)):
+        return
+    cohort = db.all(
+        "SELECT * FROM teaching_casts WHERE jaw=%s ORDER BY code", (jaw,))
+    artifact = models.fit_artifact(cohort)
+    count = db.one("SELECT COUNT(*) AS n FROM projection_versions WHERE jaw=%s", (jaw,))["n"]
+    code = f"{jaw}-P{count + 1:02d}"
+    db.execute(
+        "INSERT INTO jaw_states(jaw, active_version) VALUES (%s,%s) "
+        "ON DUPLICATE KEY UPDATE active_version=VALUES(active_version)"
+        if db.connection.__class__.__module__.startswith("pymysql") else
+        "INSERT INTO jaw_states(jaw, active_version) VALUES (%s,%s) "
+        "ON CONFLICT (jaw) DO UPDATE SET active_version=EXCLUDED.active_version",
+        (jaw, code))
+    db.execute(
+        "INSERT INTO projection_versions(code,jaw,status,parent_version,active_at_submit,artifact)"
+        " VALUES (%s,%s,'active',NULL,NULL,%s)",
+        (code, jaw, json.dumps(artifact)))
+    for row in cohort:
+        db.execute(
+            "INSERT INTO projection_training_sets"
+            "(version_code,cast_code,role,span_mm,depth_mm,crown_mm,heel_mm,mass_g)"
+            " VALUES (%s,%s,'train',%s,%s,%s,%s,%s)",
+            (code, row["code"], row["span_mm"], row["depth_mm"], row["crown_mm"],
+             row["heel_mm"], row["mass_g"]))
 
 
 def seed(db):
@@ -33,5 +65,7 @@ def seed(db):
         ("SEAL-E-21", "E-21", "R-A4", None, "sealed", "北枝流动讲座 09:00"))
     put(db, "fill_seals", SEAL_COLUMNS,
         ("SEAL-E-14", "E-14", "L-A2", None, "staged", "东城职校 14:30"))
+    _put_seed_projection(db, "L")
+    _put_seed_projection(db, "R")
     return {table: db.one(f"SELECT COUNT(*) AS n FROM {table}")["n"]
             for table in ("teaching_casts", "foam_slots", "fill_seals")}

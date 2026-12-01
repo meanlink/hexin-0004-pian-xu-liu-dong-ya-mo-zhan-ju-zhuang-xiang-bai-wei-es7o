@@ -13,5 +13,10 @@ export const casts = {
   },
   manifest: () => api('/seals'),
   stage: body => post('/seals', body),
-  changeSeal: (code, action) => post('/seals/' + encodeURIComponent(code) + '/' + action)
+  changeSeal: (code, action) => post('/seals/' + encodeURIComponent(code) + '/' + action),
+  projections: () => api('/projections'),
+  async retrain(body) {
+    const job = await post('/projections/retrain', body);
+    return pollJob(job.job_id);
+  }
 };

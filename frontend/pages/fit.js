@@ -1,13 +1,15 @@
 import {casts} from '../cast-api.js';
-import {dimensions, fillOptions} from '../fixtures.js';
+import {dimensions, fillOptions, jawLabels} from '../fixtures.js';
 import {bind} from '../forms.js';
 import {can, esc, flash, table, tag} from '../ui.js';
 
 function fitResults(model) {
   return `<h3>${esc(model.cast)} 的形态残差与空间排序</h3>
-    <dl class="fit-terms"><div><dt>同向训练件</dt><dd>${esc(model.cohort)}</dd></div>
+    <dl class="fit-terms"><div><dt>本次投影版（排队时绑定）</dt>
+      <dd>${esc(model.projection_version)} · ${esc(jawLabels[model.jaw] ?? model.jaw)}</dd></div>
     <div><dt>两分量解释方差</dt><dd>${model.explained.map(value => (value * 100).toFixed(1) + '%').join(' / ')}</dd></div>
     <div><dt>重建残差</dt><dd>${esc(model.residual)}</dd></div></dl>
+    <p class="hint">托槽距离与排序按排队时锁定的投影版计算；补登记教具或换版不会改变本次结果，版本详情见「投影版本」页。</p>
     ${table(['托槽','距离','各切面剩余 (mm)','装填条件'],model.candidates.map(row => [
       row.slot, row.distance, dimensions.map(([key,label]) => label + ' ' + row.clearance[key]).join(' · '),
       {html: tag(row.blockers.join('、') || '可装填', row.blockers.length ? 'blocked' : 'usable')}
@@ -23,7 +25,7 @@ function fitResults(model) {
 
 export async function fit(root) {
   const rows = await casts.list();
-  root.innerHTML = `<div class="page-title"><h2>托槽比对与装填</h2><p>主成分距离决定查看次序。正式装填时还会核对实际余量和占用。</p></div>
+  root.innerHTML = `<div class="page-title"><h2>托槽比对与装填</h2><p>主成分距离决定查看次序，排序按排队时绑定的投影版计算。正式装填时还会核对实际余量和占用。</p></div>
     ${can('operator','admin') ? `<form id="calculate" class="search-line">
     <label>待比对复制件<select name="cast">${fillOptions(rows, row => row.code + ' · ' + row.title, 'E-12')}</select></label>
     <button type="submit">计算形态位置</button><p data-status hidden role="status"></p></form>
@@ -36,7 +38,7 @@ export async function fit(root) {
       const result = await casts.fit(cast);
       output.innerHTML = fitResults(result);
     } catch (error) {
-      output.innerHTML = '<p class="empty">调整测绘数据或选择其它复制件再试。</p>';
+      output.innerHTML = '<p class="empty">' + esc(error.message) + '</p>';
       throw error;
     }
     flash(form, '');
